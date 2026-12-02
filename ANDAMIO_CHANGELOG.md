@@ -5,6 +5,16 @@ This file tracks the Andamio-specific commits layered on top of upstream
 tag is the upstream release SHA + the commits listed under that heading,
 rebased cleanly (no conflicts).
 
+## `v1.6.0-andamio.3`
+
+Base: `v1.6.0-andamio.2`
+
+- `crates/cardano/src/model/accounts.rs`: `WithdrawalInc` no longer panics
+  (`existing account`) when a withdrawal names a stake account missing from
+  state. It logs a warning and skips the withdrawals sum; `undo` skips the
+  same delta. The panic halted mainnet sync at slot 204631622 on every
+  restart. UTxO state is unaffected.
+
 ## `v1.6.0-andamio.1`
 
 Base: [`txpipe/dolos v1.6.0`](https://github.com/txpipe/dolos/releases/tag/v1.6.0)

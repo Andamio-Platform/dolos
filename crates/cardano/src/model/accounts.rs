@@ -659,7 +659,13 @@ impl dolos_core::EntityDelta for WithdrawalInc {
     }
 
     fn apply(&mut self, entity: &mut Option<Self::Entity>) {
-        let entity = entity.as_mut().expect("existing account");
+        // A withdrawal needs a registered stake account on chain, so a missing
+        // entity means the account state is incomplete. Skip the withdrawal
+        // sum instead of halting the node: UTxO state is unaffected.
+        let Some(entity) = entity.as_mut() else {
+            tracing::warn!(cred = ?self.cred, amount = self.amount, "withdrawal from unknown account, skipping");
+            return;
+        };
 
         let stake = entity.stake.unwrap_live_mut();
         self.prev_stake_live = Some(stake.clone());
@@ -667,9 +673,12 @@ impl dolos_core::EntityDelta for WithdrawalInc {
     }
 
     fn undo(&self, entity: &mut Option<Self::Entity>) {
-        let entity = entity.as_mut().expect("existing account");
+        // apply skipped this delta: nothing to restore.
+        let (Some(entity), Some(prev)) = (entity.as_mut(), self.prev_stake_live.as_ref()) else {
+            return;
+        };
         let stake = entity.stake.unwrap_live_mut();
-        *stake = self.prev_stake_live.clone().expect("apply captured stake");
+        *stake = prev.clone();
     }
 }
 
